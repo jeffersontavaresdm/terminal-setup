@@ -1,14 +1,20 @@
 #!/bin/bash
-# Claude Code Statusline - multi-line with dynamic separator bar
-# Receives JSON session data via stdin, outputs formatted statusline
+# Statusline do Claude Code em duas linhas: pasta, branch, modelo, effort e duração na primeira;
+# contexto sobre a janela do modelo, barra com o ponto de compactação e tokens na segunda.
+# Recebe o JSON da sessão pela entrada padrão. Requer jq, bc e uma Nerd Font no terminal.
 
 input=$(cat)
 
 # Extract data
 DIR=$(echo "$input" | jq -r '.workspace.current_dir // .cwd // "~"')
 MODEL=$(echo "$input" | jq -r '.model.display_name // .model.id // "?"')
-CTX_USED=$(echo "$input" | jq -r '.context_window.used_percentage // 0' | cut -d. -f1)
 CTX_SIZE=$(echo "$input" | jq -r '.context_window.context_window_size // 0')
+# Percentual sobre a janela do MODELO (1M), não o used_percentage do Claude Code, que desde a
+# v2.1.336 é relativo à janela de auto-compact e por isso não bate com o rótulo "of 1M".
+CTX_TOKENS=$(echo "$input" | jq -r '.context_window.total_input_tokens // ((.context_window.current_usage.cache_read_input_tokens // 0) + (.context_window.current_usage.input_tokens // 0) + (.context_window.current_usage.cache_creation_input_tokens // 0))')
+if [ "$CTX_SIZE" -gt 0 ]; then CTX_USED=$(( CTX_TOKENS * 100 / CTX_SIZE )); else CTX_USED=0; fi
+# Ponto de compactação (percentual da janela), vindo do env de ~/.claude/settings.json
+COMPACT_PCT="${CLAUDE_AUTOCOMPACT_PCT_OVERRIDE:-}"
 TOKENS_IN=$(echo "$input" | jq -r '(.context_window.current_usage.cache_read_input_tokens // 0) + (.context_window.current_usage.input_tokens // 0) + (.context_window.current_usage.cache_creation_input_tokens // 0)')
 TOKENS_OUT=$(echo "$input" | jq -r '.context_window.current_usage.output_tokens // 0')
 DURATION=$(echo "$input" | jq -r '.cost.total_duration_ms // 0')
@@ -19,7 +25,9 @@ GIT_BRANCH=$(git -C "$DIR" symbolic-ref --short HEAD 2>/dev/null || git -C "$DIR
 
 # Shorten home path (full ~/path, no truncation)
 REAL_HOME="${HOME:-/home/$(whoami)}"
-DIR="${DIR/#$REAL_HOME/\~}"
+case "$DIR" in
+    "$REAL_HOME"|"$REAL_HOME"/*) DIR="~${DIR#"$REAL_HOME"}" ;;
+esac
 
 # Format token counts (human readable)
 fmt_tokens() {
@@ -69,39 +77,54 @@ CYAN="\033[38;5;116m"
 MAGENTA="\033[38;5;176m"
 WHITE="\033[38;5;252m"
 
-SEP="${DIM} │ ${R}"
+# Estilo: minimalista com ícones da Nerd Font (FiraCode Nerd Font), sem divisores.
+GAP="\033[38;5;240m  ·  \033[0m"
+GREY="\033[38;5;243m"
+EMPTY="\033[38;5;239m"
+MARKC="\033[38;5;203m"
 
-# Context color by usage
-if [ "$CTX_USED" -lt 50 ]; then CC="$GREEN"
-elif [ "$CTX_USED" -lt 75 ]; then CC="$YELLOW"
-elif [ "$CTX_USED" -lt 90 ]; then CC="$ORANGE"
+# Cor do contexto relativa ao ponto de compactação (85 se não houver override)
+LIMIT="${COMPACT_PCT:-85}"
+if [ "$CTX_USED" -lt $(( LIMIT - 35 )) ]; then CC="$GREEN"
+elif [ "$CTX_USED" -lt $(( LIMIT - 15 )) ]; then CC="$YELLOW"
+elif [ "$CTX_USED" -lt "$LIMIT" ]; then CC="$ORANGE"
 else CC="$RED"
 fi
 
-# Progress bar (10 chars wide)
-BAR_LEN=10
+# Barra de 15 blocos: ▰ preenchido, ▱ vazio, ▱ vermelho onde a compactação dispara
+BAR_LEN=15
 FILLED=$((CTX_USED * BAR_LEN / 100))
-BAR="${CC}"
-for ((i=0; i<FILLED; i++)); do BAR+="█"; done
-for ((i=FILLED; i<BAR_LEN; i++)); do BAR+="░"; done
+[ "$FILLED" -gt "$BAR_LEN" ] && FILLED=$BAR_LEN
+MARK=-1
+[ -n "$COMPACT_PCT" ] && MARK=$((COMPACT_PCT * BAR_LEN / 100))
+BAR=""
+for ((i=0; i<BAR_LEN; i++)); do
+    if [ "$i" -lt "$FILLED" ]; then BAR+="${CC}▰"
+    elif [ "$i" -eq "$MARK" ]; then BAR+="${MARKC}▱"
+    else BAR+="${EMPTY}▱"
+    fi
+done
 BAR+="${R}"
 
-# Line 1: dir │ branch │ model
-L1="${BLUE} ${DIR}${R}"
-[ -n "$GIT_BRANCH" ] && L1+="${SEP}${GREEN} ${GIT_BRANCH}${R}"
-L1+="${SEP}${MAGENTA}${MODEL}${R}"
-
-# Effort color by level (max=vermelho, xhigh=laranja, high=amarelo, medium=verde, low=neutro)
+# Cor do effort por nível (max=vermelho, xhigh=laranja, high=amarelo, medium=verde, low=neutro)
 case "$EFFORT" in
     max)    EC="$RED" ;;
     xhigh)  EC="$ORANGE" ;;
     high)   EC="$YELLOW" ;;
     medium) EC="$GREEN" ;;
-    *)      EC="$DIM" ;;
+    *)      EC="$GREY" ;;
 esac
 
-# Line 2: session ctx │ tokens │ duration │ effort
-L2="${CC} ctx ${CTX_USED}% of ${CTX_LABEL}${R} ${BAR}${SEP}${CYAN}↑${TIN} ↓${TOUT}${R}${SEP}${WHITE}session ${DUR}${R}"
-[ -n "$EFFORT" ] && L2+="${SEP}${EC}effort: ${EFFORT}${R}"
+# Linha 1: pasta, branch, modelo, effort, duração da sessão
+L1="${BLUE}󰉋 ${DIR}${R}"
+[ -n "$GIT_BRANCH" ] && L1+="${GAP}${GREEN}󰘬 ${GIT_BRANCH}${R}"
+L1+="${GAP}\033[38;5;173m✻ ${MAGENTA}${MODEL}${R}"
+[ -n "$EFFORT" ] && L1+="${GAP}${EC}󰉁 ${EFFORT}${R}"
+L1+="${GAP}${WHITE}󰥔 ${DUR}${R}"
+
+# Linha 2: contexto, barra, ponto de compactação, tokens
+L2="${CC}󰍛 ${CTX_USED}%${R} ${GREY}de ${CTX_LABEL}${R}  ${BAR}"
+[ -n "$COMPACT_PCT" ] && L2+="  ${GREY}compacta em ${COMPACT_PCT}%${R}"
+L2+="${GAP}${CYAN}↑${TIN} ↓${TOUT}${R}"
 
 echo -e "${L1}\n${L2}"

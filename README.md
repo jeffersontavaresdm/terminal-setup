@@ -309,7 +309,7 @@ chmod +x ~/.claude/statusline.sh
 
 # Claude Code settings (statusline + model)
 # If you already have settings.json, merge manually:
-# Add "statusLine" and "model" keys from configs/claude-code/settings.json
+# Add the keys from configs/claude-code/settings.json
 cp configs/claude-code/settings.json ~/.claude/settings.json
 ```
 
@@ -343,8 +343,9 @@ terminal-setup/
 │   │   ├── zshrc                  # Zsh config (Oh My Zsh + plugins + Starship)
 │   │   └── shell_aliases          # Shell aliases (git, exa, bat, fzf)
 │   └── claude-code/
+│       ├── install.sh             # Installs only the statusline
 │       ├── statusline.sh          # Claude Code statusline script
-│       └── settings.json          # Claude Code settings (statusline + model)
+│       └── settings.json          # Claude Code settings (statusline, model, auto-compact)
 ├── backup/                        # Pre-migration backup (Terminator + p10k)
 │   └── RESTORE.sh                 # Rollback to previous setup
 ├── install.sh                     # Automated installer
@@ -393,18 +394,45 @@ This setup uses **Catppuccin Mocha** everywhere:
 The statusline shows real-time session info at the bottom of Claude Code:
 
 ```
-  ~/dev/project │  main │ Opus 4.6 (1M context)
-  ctx 23% of 1M ██░░░░░░░░ │ ↑12.3k ↓4.5k │ session 5m32s
+󰉋 ~/dev/project  ·  󰘬 main  ·  ✻ Opus 5.5  ·  󰉁 high  ·  󰥔 11m26s
+󰍛 31% de 1M  ▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱  compacta em 85%  ·  ↑310.4k ↓1.1k
 ```
 
-- **Line 1:** Working directory, git branch, model name
-- **Line 2:** Context window usage (color-coded bar), token counts, session duration
+- **Line 1:** directory, git branch, model, effort level, session duration
+- **Line 2:** context usage, bar, auto-compact point (red block), tokens of the last call
 
-Context bar colors:
-- Green: < 50%
-- Yellow: 50-75%
-- Orange: 75-90%
-- Red: > 90%
+### Install only the statusline
+
+Leaves Zsh, WezTerm and Starship alone, and merges into your `~/.claude/settings.json`:
+
+```bash
+git clone https://github.com/jeffersontavaresdm/terminal-setup.git
+bash terminal-setup/configs/claude-code/install.sh
+```
+
+Needs `jq`, `bc`, `git` and a [Nerd Font](https://www.nerdfonts.com) v3 or later set in your terminal.
+
+### Auto-compact at 85%
+
+The installer also makes Claude Code compact at 85% of a 1M context window. Use `--no-compact` to keep
+the default.
+
+```json
+"autoCompactWindow": 1000000,
+"env": { "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "85" }
+```
+
+The percentage is always of the model's context window. The script computes it because, since Claude Code
+v2.1.336, `used_percentage` is relative to the auto-compact window instead.
+
+Context colors, with the compact point at 85%:
+
+| Usage     | Color  |
+|-----------|--------|
+| below 50% | green  |
+| 50 to 69% | yellow |
+| 70 to 84% | orange |
+| 85% and up | red   |
 
 ---
 
