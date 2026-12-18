@@ -2,57 +2,51 @@
 # ZSH Configuration - Terminal Setup
 # ======================================================================
 
-# --- Oh My Zsh ---
-export ZSH="$HOME/.oh-my-zsh"
-ZSH_THEME=""  # Using Starship prompt instead
+export PATH="$HOME/.local/bin:$PATH"
 
-plugins=(
-	git
-	zsh-syntax-highlighting
-	zsh-autosuggestions
-	bgnotify
-	command-not-found
-)
-
-source $ZSH/oh-my-zsh.sh
-
-# --- Environment ---
-export EDITOR=vim
-
-# --- Zoxide (smart cd) ---
-eval "$(zoxide init zsh)"
-
-# --- Aliases ---
-[ -f ~/.shell_aliases ] && source ~/.shell_aliases
+# Aliases defined before this file win over the ones loaded below
+_own_aliases="$(alias -L)"
 
 # --- Homebrew ---
-# Caches brew shellenv to avoid slowdown on every shell startup.
-# Uncomment the block for your OS:
+for _brew in /opt/homebrew/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
+	[ -x "$_brew" ] && eval "$("$_brew" shellenv)"
+done
+unset _brew
 
-# Linux:
-# _brew_cache="$HOME/.cache/brew_shellenv.sh"
-# if [[ ! -f "$_brew_cache" || "$_brew_cache" -ot "/home/linuxbrew/.linuxbrew/bin/brew" ]]; then
-#   /home/linuxbrew/.linuxbrew/bin/brew shellenv > "$_brew_cache"
-# fi
-# source "$_brew_cache"
-# unset _brew_cache
+# --- Oh My Zsh (skipped when your own ~/.zshrc already loaded it) ---
+if [[ -z "${functions[omz]}" && -f "$HOME/.oh-my-zsh/oh-my-zsh.sh" ]]; then
+	export ZSH="$HOME/.oh-my-zsh"
+	ZSH_THEME=""  # Using Starship prompt instead
+	plugins=(git bgnotify command-not-found)
+	source "$ZSH/oh-my-zsh.sh"
+fi
 
-# macOS:
-# _brew_cache="$HOME/.cache/brew_shellenv.sh"
-# if [[ ! -f "$_brew_cache" || "$_brew_cache" -ot "/opt/homebrew/bin/brew" ]]; then
-#   /opt/homebrew/bin/brew shellenv > "$_brew_cache"
-# fi
-# source "$_brew_cache"
-# unset _brew_cache
+# --- Environment ---
+export EDITOR="${EDITOR:-vim}"
 
-# --- ASDF version manager (optional) ---
-# Linux via Homebrew:
-# . /home/linuxbrew/.linuxbrew/opt/asdf/libexec/asdf.sh
-# macOS via Homebrew:
-# . /opt/homebrew/opt/asdf/libexec/asdf.sh
+# --- Zoxide (smart cd) ---
+command -v zoxide >/dev/null && eval "$(zoxide init zsh)"
+
+# --- Aliases ---
+[ -f ~/.config/terminal-setup/aliases ] && source ~/.config/terminal-setup/aliases
+[ -f ~/.shell_aliases ] && source ~/.shell_aliases
+eval "$_own_aliases"
+unset _own_aliases
 
 # --- FZF ---
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
 
-# --- Starship prompt (MUST be at the end) ---
-eval "$(starship init zsh)"
+# --- Plugins (syntax highlighting must be the last one) ---
+_plugins="$HOME/.oh-my-zsh/custom/plugins"
+if [[ -z "${functions[_zsh_autosuggest_start]}" && -d "$_plugins/zsh-autosuggestions" ]]; then
+	source "$_plugins/zsh-autosuggestions/zsh-autosuggestions.zsh"
+fi
+if [[ -z "${functions[_zsh_highlight]}" && -d "$_plugins/zsh-syntax-highlighting" ]]; then
+	source "$_plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+fi
+unset _plugins
+
+# --- Starship prompt (skipped when you use Powerlevel10k) ---
+if [[ -z "${functions[p10k]}" ]] && command -v starship >/dev/null; then
+	eval "$(starship init zsh)"
+fi

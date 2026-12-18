@@ -1,15 +1,59 @@
 # Terminal Setup
 
-Modern terminal setup: **WezTerm** + **Zsh** + **Starship** + **Claude Code statusline**.
+Dark terminal with **Zsh**, **Oh My Zsh**, **Starship**, a Nerd Font and the **Claude Code statusline**.
 
-Works on **Linux**, **macOS** and **Windows** (WSL).
+![Ubuntu terminal after the setup](docs/linux.png)
 
+## Pick one
+
+| You want | Run | What it changes |
+|---|---|---|
+| **The whole look on Ubuntu/Debian** | `bash setup-linux.sh` | installs everything, colors included |
+| **Only the Claude Code statusline** (Linux or macOS) | `bash configs/claude-code/install.sh` | `~/.claude` only |
+| WezTerm configs | `bash install.sh` | **replaces** `~/.zshrc`, WezTerm and Starship configs (with backup) |
+
+## Linux: the whole look
+
+```bash
+git clone https://github.com/jeffersontavaresdm/terminal-setup.git
+cd terminal-setup
+bash setup-linux.sh
 ```
-┌────────────────────────────────────────────────────────────────────┐
-│  Gruvbox Dark theme · MesloLGS NF · 100% opacity                   │
-│  Starship prompt · Git-aware · Claude Code context bar             │
-└────────────────────────────────────────────────────────────────────┘
-```
+
+It asks for your password to install packages. When it ends, **log out and back in**.
+
+| Part | What you get |
+|---|---|
+| Colors and font | new "Terminal Setup" profile, dark, with FiraCode Nerd Font |
+| Shell | Zsh as default, Oh My Zsh, autosuggestions, syntax highlighting |
+| Prompt | Starship with git branch and status |
+| Tools | `fzf`, `ripgrep`, `bat`, `zoxide`, `eza` |
+| Claude Code | statusline, and auto-compact at 85% (`--no-compact` to skip it) |
+
+- Tested on Ubuntu 22.04 and 24.04 (GNOME Terminal) and 26.04 (Ptyxis).
+- Your `~/.zshrc` is kept: the script appends one marked block, and your own aliases win.
+- Your old terminal profile is kept too.
+- Coming from bash? Zsh does not read `~/.bashrc`. Copy things like nvm, sdkman and `PATH` to `~/.zshrc`, above
+  the block. The script tells you which lines to check.
+- In another terminal (Konsole, Kitty, VS Code, Windows Terminal with WSL), set the font to
+  `FiraCode Nerd Font Mono` and the background to `#1d2022` by hand.
+
+**Undo:** `chsh -s /bin/bash`, pick your old profile in the terminal preferences and delete the `terminal-setup` block
+from `~/.zshrc`.
+
+## For AI assistants
+
+If someone gave you this link and asked for the same setup:
+
+1. Check the system. Ubuntu/Debian: use `setup-linux.sh`. If they only want the statusline, or are on macOS, use
+   `configs/claude-code/install.sh`.
+2. **Do not run the root `install.sh`** unless they ask for WezTerm. It replaces `~/.zshrc`.
+3. Read the script and tell the person what it changes before running it.
+4. `setup-linux.sh` needs `sudo`. If you cannot type a password, clone the repo and ask the person to run it in their own
+   terminal, inside the desktop session (not over SSH, or the colors are skipped).
+5. Then check `~/.bashrc` for nvm, sdkman, asdf, `PATH` and aliases, and offer to copy them to `~/.zshrc`, above the block.
+   Do not print tokens or passwords found there.
+6. Ask them to log out and back in, and to open a new Claude Code session.
 
 ---
 
@@ -17,37 +61,20 @@ Works on **Linux**, **macOS** and **Windows** (WSL).
 
 | Tool                    | Role                                    |
 |-------------------------|-----------------------------------------|
-| WezTerm                 | GPU-accelerated terminal emulator       |
+| WezTerm (optional)      | GPU-accelerated terminal emulator       |
 | Starship                | Cross-shell prompt                      |
 | Zsh + Oh My Zsh         | Shell + plugin framework                |
 | JetBrainsMono Nerd Font | Font with icons and ligatures           |
 | Claude Code statusline  | Context window, git, tokens display     |
 | zoxide                  | Smart `cd` (learns your directories)    |
 | fzf                     | Fuzzy finder for interactive selection  |
-| exa                     | Modern `ls` replacement with icons      |
+| eza                     | Modern `ls` replacement with icons      |
 | bat                     | `cat` with syntax highlighting          |
 | ripgrep                 | Fast `grep` replacement                 |
 
 ---
 
-## Quick Install
-
-```bash
-# 1. Install dependencies (see detailed instructions below)
-# 2. Clone this repo
-git clone https://github.com/jeffersontavaresdm/terminal-setup.git
-cd terminal-setup
-
-# 3. Run the installer
-bash install.sh
-
-# 4. Review ~/.zshrc and uncomment lines for your OS
-# 5. Restart your terminal
-```
-
----
-
-## Step-by-step Installation
+## WezTerm setup, step by step
 
 ### 1. Install WezTerm
 
@@ -238,8 +265,7 @@ curl -sSfL https://raw.githubusercontent.com/ajeetdsouza/zoxide/main/install.sh 
 sudo apt install jq bc
 ```
 
-> On Ubuntu, `bat` is installed as `batcat`. The aliases in this setup already use `batcat`.
-> If your distro installs it as `bat`, update the aliases accordingly.
+> On Ubuntu, `bat` is installed as `batcat`. The aliases handle both names.
 
 </details>
 
@@ -249,12 +275,6 @@ sudo apt install jq bc
 ```bash
 brew install fzf ripgrep bat eza zoxide jq bc
 ```
-
-> On macOS, `bat` is just `bat` (not `batcat`). Update aliases:
-> ```bash
-> alias b='bat'
-> alias bb='bat --paging=never'
-> ```
 
 </details>
 
@@ -313,8 +333,6 @@ chmod +x ~/.claude/statusline.sh
 cp configs/claude-code/settings.json ~/.claude/settings.json
 ```
 
-After copying, edit `~/.zshrc` and uncomment the lines for your OS (Homebrew path, ASDF, etc.).
-
 ---
 
 ## Config Locations
@@ -334,6 +352,7 @@ After copying, edit `~/.zshrc` and uncomment the lines for your OS (Homebrew pat
 
 ```
 terminal-setup/
+├── setup-linux.sh                 # Full setup for Ubuntu/Debian
 ├── configs/
 │   ├── wezterm/
 │   │   └── wezterm.lua            # WezTerm config (Gruvbox Dark, keybindings)
@@ -348,7 +367,8 @@ terminal-setup/
 │       └── settings.json          # Claude Code settings (statusline, model, auto-compact)
 ├── backup/                        # Pre-migration backup (Terminator + p10k)
 │   └── RESTORE.sh                 # Rollback to previous setup
-├── install.sh                     # Automated installer
+├── docs/linux.png                 # Screenshot
+├── install.sh                     # WezTerm setup (replaces ~/.zshrc)
 └── README.md
 ```
 
