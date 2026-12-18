@@ -57,12 +57,12 @@ ok "Claude Code statusline installed"
 # --- Claude Code settings (merge statusLine only, don't overwrite hooks) ---
 if [ -f ~/.claude/settings.json ]; then
     if command -v jq &> /dev/null; then
-        # Merge statusLine and model into existing settings
+        # Merge statusLine, model and auto-compact into existing settings
         TMP=$(mktemp)
         jq -s '.[0] * .[1]' ~/.claude/settings.json "$SCRIPT_DIR/configs/claude-code/settings.json" > "$TMP"
         backup_if_exists ~/.claude/settings.json
         mv "$TMP" ~/.claude/settings.json
-        ok "Claude Code settings merged (statusLine + model)"
+        ok "Claude Code settings merged (statusLine, model, auto-compact)"
     else
         warn "jq not found - skipping Claude Code settings merge"
         warn "Manually add statusLine config from configs/claude-code/settings.json"
