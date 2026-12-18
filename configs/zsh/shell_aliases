@@ -4,13 +4,16 @@
 
 #-----------------general-----------------#
 alias c='clear'
-alias e='exa --icons -lh'
-alias ee='exa --icons -lah'
-alias b='batcat'                          # Linux (apt)
+if command -v eza >/dev/null; then _ls='eza --icons -lh'
+elif command -v exa >/dev/null; then _ls='exa --icons -lh'
+else _ls='ls -lh'; fi
+alias e="$_ls"
+alias ee="$_ls -a"
+unset _ls
+# Debian and Ubuntu install bat as batcat
+command -v batcat >/dev/null || alias batcat='bat'
+alias b='batcat'
 alias bb='batcat --paging=never'
-# macOS/Homebrew users: replace 'batcat' with 'bat'
-# alias b='bat'
-# alias bb='bat --paging=never'
 alias llp='sudo -k lsof -i -P -n | rg LISTEN | batcat'
 alias dfh='df -H | awk "NR==1" && df -H | awk "NR==3"'
 #-----------------------------------------#
