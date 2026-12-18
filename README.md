@@ -15,12 +15,18 @@ Dark terminal with **Zsh**, **Oh My Zsh**, **Starship**, a Nerd Font and the **C
 ## Linux: the whole look
 
 ```bash
-git clone https://github.com/jeffersontavaresdm/terminal-setup.git
-cd terminal-setup
-bash setup-linux.sh
+git clone https://github.com/jeffersontavaresdm/terminal-setup.git ~/terminal-setup
+bash ~/terminal-setup/setup-linux.sh
 ```
 
-It asks for your password to install packages. When it ends, **log out and back in**.
+Did not like it? This puts everything back as it was:
+
+```bash
+bash ~/terminal-setup/setup-linux.sh --undo
+```
+
+It asks for your password to install packages. When it ends, **open a new terminal window from the apps menu**. Tabs
+already open keep running as they are. Other apps, such as VS Code, use Zsh after you log out and back in.
 
 | Part | What you get |
 |---|---|
@@ -32,14 +38,14 @@ It asks for your password to install packages. When it ends, **log out and back 
 
 - Tested on Ubuntu 22.04 and 24.04 (GNOME Terminal) and 26.04 (Ptyxis).
 - Your `~/.zshrc` is kept: the script appends one marked block, and your own aliases win.
-- Your old terminal profile is kept too.
-- Coming from bash? Zsh does not read `~/.bashrc`. Copy things like nvm, sdkman and `PATH` to `~/.zshrc`, above
-  the block. The script tells you which lines to check.
+- Your old terminal profile is kept too, and still opens your old shell.
+- Works with company domain accounts, where `chsh` is not possible: the new profile opens Zsh by itself.
+- Coming from bash? Your variables and aliases come along, and nvm, sdkman, asdf and cargo keep working. The script
+  lists the lines of `~/.bashrc` it did not bring.
 - In another terminal (Konsole, Kitty, VS Code, Windows Terminal with WSL), set the font to
-  `FiraCode Nerd Font Mono` and the background to `#1d2022` by hand.
+  `FiraCode Nerd Font Mono` and the background to `#222733` by hand.
 
-**Undo:** `chsh -s /bin/bash`, pick your old profile in the terminal preferences and delete the `terminal-setup` block
-from `~/.zshrc`.
+`--undo` leaves the installed packages, Oh My Zsh and the font on disk, unused.
 
 ## For AI assistants
 
@@ -48,12 +54,15 @@ If someone gave you this link and asked for the same setup:
 1. Check the system. Ubuntu/Debian: use `setup-linux.sh`. If they only want the statusline, or are on macOS, use
    `configs/claude-code/install.sh`.
 2. **Do not run the root `install.sh`** unless they ask for WezTerm. It replaces `~/.zshrc`.
-3. Read the script and tell the person what it changes before running it.
-4. `setup-linux.sh` needs `sudo`. If you cannot type a password, clone the repo and ask the person to run it in their own
-   terminal, inside the desktop session (not over SSH, or the colors are skipped).
-5. Then check `~/.bashrc` for nvm, sdkman, asdf, `PATH` and aliases, and offer to copy them to `~/.zshrc`, above the block.
-   Do not print tokens or passwords found there.
-6. Ask them to log out and back in, and to open a new Claude Code session.
+3. Clone to `~/terminal-setup`, read the script and tell the person what it changes before running it.
+4. Run it yourself, with a timeout of 10 minutes. It needs `sudo`: a desktop dialog asks the person for the password, so
+   warn them first. Never ask for the password in the chat. If the dialog does not work, ask them to run the command in
+   their own terminal.
+5. If it lists lines of `~/.bashrc` it did not bring, offer to copy what they need to `~/.zshrc`, above the block. Do not
+   print tokens or passwords found there. Then compare `java -version`, `node -v` and similar in bash and in zsh.
+6. Ask them to open a new terminal window from the apps menu and a new Claude Code session in it. Do not ask them to log
+   out before they save their work: it closes everything that is open.
+7. If they do not like it and ask to go back, run `bash ~/terminal-setup/setup-linux.sh --undo`.
 
 ---
 
