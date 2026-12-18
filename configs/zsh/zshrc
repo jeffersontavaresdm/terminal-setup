@@ -4,6 +4,13 @@
 
 export PATH="$HOME/.local/bin:$PATH"
 
+# --- Brought from bash by setup-linux.sh, and version managers if present ---
+[ -f ~/.config/terminal-setup/from-bash ] && source ~/.config/terminal-setup/from-bash
+[ -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ] && [[ -z "${functions[nvm]}" ]] && source "${NVM_DIR:-$HOME/.nvm}/nvm.sh"
+[ -f ~/.asdf/asdf.sh ] && [[ -z "${functions[asdf]}" ]] && source ~/.asdf/asdf.sh
+[ -f ~/.cargo/env ] && source ~/.cargo/env
+[ -s ~/.sdkman/bin/sdkman-init.sh ] && [[ -z "${functions[sdk]}" ]] && source ~/.sdkman/bin/sdkman-init.sh
+
 # Aliases defined before this file win over the ones loaded below
 _own_aliases="$(alias -L)"
 
